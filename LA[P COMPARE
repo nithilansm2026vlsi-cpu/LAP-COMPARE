@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LapCompare – Side-by-Side Laptop Comparison</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen font-sans antialiased">
+
+  <header class="bg-slate-900 text-white shadow-md">
+    <div class="max-w-5xl mx-auto px-4 py-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+      <div>
+        <h1 class="text-2xl font-bold tracking-tight flex items-center gap-2">
+          <span class="bg-indigo-500 text-white px-2.5 py-0.5 rounded-md text-lg">LC</span>
+          LapCompare
+        </h1>
+        <p class="text-slate-400 text-sm mt-1">Select any two laptops from 16 models to compare specs &amp; performance side-by-side.</p>
+      </div>
+      <span id="modelCountBadge" class="text-xs bg-slate-800 border border-slate-700 text-slate-300 px-3 py-1 rounded-full self-start sm:self-auto">
+        16 Models Loaded
+      </span>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-4 py-8">
+
+    <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 mb-8">
+      <form id="compareForm" class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
+        
+        <div class="md:col-span-5">
+          <label for="laptop1" class="block text-sm font-semibold text-slate-700 mb-1.5">
+            First Laptop
+          </label>
+          <select id="laptop1" name="laptop1" required
+            class="w-full rounded-lg border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20">
+          </select>
+        </div>
+
+        <div class="md:col-span-2 flex justify-center items-center py-1">
+          <span class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-indigo-50 text-indigo-600 font-bold text-xs border border-indigo-100">
+            VS
+          </span>
+        </div>
+
+        <div class="md:col-span-5">
+          <label for="laptop2" class="block text-sm font-semibold text-slate-700 mb-1.5">
+            Second Laptop
+          </label>
+          <select id="laptop2" name="laptop2" required
+            class="w-full rounded-lg border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20">
+          </select>
+        </div>
+
+        <div class="md:col-span-12 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-3 border-t border-slate-100 mt-2">
+          <p id="errorMsg" class="text-sm text-rose-600 font-medium hidden">
+            Please select two different laptop models to compare.
+          </p>
+          <div class="sm:ml-auto flex flex-wrap gap-3">
+            <button type="button" id="swapBtn"
+              class="px-4 py-2.5 rounded-lg border border-slate-300 text-slate-700 text-sm font-medium hover:bg-slate-100 transition cursor-pointer">
+              Swap Models
+            </button>
+            <button type="submit"
+              class="px-6 py-2.5 rounded-lg bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 shadow-sm transition cursor-pointer">
+              Compare Laptops
+            </button>
+          </div>
+        </div>
+      </form>
+    </section>
+
+    <section id="resultContainer" aria-live="polite"></section>
+
+  </main>
+
+  <script>
+    const laptops = [
+      {
+        id: "macbook-air-13-m5",
+        name: "Apple MacBook Air 13\" (M5)",
+        brand: "Apple",
+        category: "Ultraportable",
+        processor: "Apple M5 (10-Core CPU, 10-Core GPU)",
+        cpuScore: 92,
+        ram: "16 GB Unified Memory",
+        ramGB: 16,
+        storage: "512 GB SSD",
+        storageGB: 512,
+        display: "13.6\" Liquid Retina (2560 x 1664, 60Hz)",
+        batteryHours: 18,
+        weightKg: 1.24,
+        priceUSD: 1299
+      },
+      {
+        id: "macbook-pro-14-m6",
+        name: "Apple MacBook Pro 14\" (M6 OLED)",
+        brand: "Apple",
+        category: "Creator / Pro",
+        processor: "Apple M6 Pro (12-Core CPU, 18-Core GPU)",
+        cpuScore: 97,
+        ram: "24 GB Unified Memory",
+        ramGB: 24,
+        storage: "1 TB SSD",
+        storageGB: 1024,
+        display: "14.2\" Tandem OLED ProMotion (120Hz)",
+        batteryHours: 22,
+        weightKg: 1.55,
+        priceUSD: 1999
+      },
+      {
+        id: "macbook-neo-13",
+        name: "Apple MacBook Neo 13\"",
+        brand: "Apple",
+        category: "Budget / Student",
+        processor: "Apple A18 Pro (6-Core CPU, 5-Core GPU)",
+        cpuScore: 78,
+        ram: "8 GB Unified Memory",
+        ramGB: 8,
+        storage: "512 GB SSD",
+        storageGB: 512,
+        display: "13.0\" Liquid Retina (2408 x 1506, 60Hz)",
+        batteryHours: 17,
+        weightKg: 1.18,
+        priceUSD: 799
+      },
+      {
+        id: "dell-xps-13",
+        name: "Dell XPS 13 (2026)",
+        brand: "Dell",
+        category: "Ultraportable",
+        processor: "Intel Core Ultra 7 256V",
+        cpuScore: 86,
+        ram: "16 GB LPDDR5X",
+        ramGB: 16,
+        storage: "512 GB NVMe SSD",
+        storageGB: 512,
+        display: "13.4\" FHD+ InfinityEdge Touch (120Hz)",
+        batteryHours: 16,
+        weightKg: 1.19,
+        priceUSD: 1099
+      },
+      {
+        id: "dell-xps-14",
+        name: "Dell XPS 14 OLED (2026)",
+        brand: "Dell",
+        category: "Creator / Pro",
+        processor: "Intel Core Ultra 7 258V + Arc Graphics",
+        cpuScore: 90,
+        ram: "32 GB LPDDR5X",
+        ramGB: 32,
+        storage: "1 TB NVMe SSD",
+        storageGB: 1024,
+        display: "14.5\" 3.2K OLED Touch (120Hz)",
+        batteryHours: 14,
+        weightKg: 1.68,
+        priceUSD: 1499
+      },
+      {
+        id: "lenovo-thinkpad-x1-carbon",
+        name: "Lenovo ThinkPad X1 Carbon Gen 14",
+        brand: "Lenovo",
+        category: "Business",
+        processor: "Intel Core Ultra 7 268V vPro",
+        cpuScore: 89,
+        ram: "32 GB LPDDR5X",
+        ramGB: 32,
+        storage: "1 TB PCIe Gen4 SSD",
+        storageGB: 1024,
+        display: "14\" 2.8K OLED Anti-Glare (120Hz)",
+        batteryHours: 17,
+        weightKg: 1.08,
+        priceUSD: 1799
+      },
+      {
+        id: "lenovo-yoga-slim-7i",
+        name: "Lenovo Yoga Slim 7i Aura Edition",
+        brand: "Lenovo",
+        category: "Ultraportable",
+        processor: "Intel Core Ultra 7 258V",
+        cpuScore: 87,
+        ram: "32 GB LPDDR5X",
+        ramGB: 32,
+        storage: "1 TB NVMe SSD",
+        storageGB: 1024,
+        display: "15.3\" 2.8K PureSight Pro Touch (120Hz)",
+        batteryHours: 18,
+        weightKg: 1.46,
+        priceUSD: 1299
+      },
+      {
+        id: "lenovo-legion-7i",
+        name: "Lenovo Legion 7i (16\")",
+        brand: "Lenovo",
+        category: "Gaming",
+        processor: "Intel Core Ultra 9 275HX + RTX 5070",
+        cpuScore: 98,
+        ram: "32 GB DDR5",
+        ramGB: 32,
+        storage: "1 TB NVMe SSD",
+        storageGB: 1024,
+        display: "16\" WQXGA IPS Gaming (240Hz)",
+        batteryHours: 8,
+        weightKg: 2.24,
+        priceUSD: 1899
+      },
+      {
+        id: "asus-zenbook-a14",
+        name: "ASUS Zenbook A14",
+        brand: "ASUS",
+        category: "Ultraportable",
+        processor: "Qualcomm Snapdragon X Elite",
+        cpuScore: 85,
+        ram: "16 GB LPDDR5X",
+        ramGB: 16,
+        storage: "1 TB NVMe SSD",
+        storageGB: 1024,
+        display: "14\" FHD+ Lumina OLED (60Hz)",
+        batteryHours: 24,
+        weightKg: 0.98,
+        priceUSD: 1099
+      },
+      {
+        id: "asus-rog-zephyrus-g14",
+        name: "ASUS ROG Zephyrus G14",
+        brand: "ASUS",
+        category: "Gaming",
+        processor: "AMD Ryzen AI 9 HX 370 + RTX 5060",
+        cpuScore: 96,
+        ram: "32 GB LPDDR5X",
+        ramGB: 32,
+        storage: "1 TB NVMe SSD",
+        storageGB: 1024,
+        display: "14\" 3K OLED ROG Nebula (120Hz)",
+        batteryHours: 10,
+        weightKg: 1.50,
+        priceUSD: 1699
+      },
+      {
+        id: "hp-omnibook-ultra-14",
+        name: "HP OmniBook Ultra 14",
+        brand: "HP",
+        category: "Ultraportable",
+        processor: "AMD Ryzen AI 9 HX 375",
+        cpuScore: 91,
+        ram: "32 GB LPDDR5X",
+        ramGB: 32,
+        storage: "1 TB NVMe SSD",
+        storageGB: 1024,
+        display: "14\" 2.2K IPS Touch (60Hz)",
+        batteryHours: 19,
+        weightKg: 1.34,
+        priceUSD: 1399
+      },
+      {
+        id: "hp-omnibook-5-14",
+        name: "HP OmniBook 5 14 AI PC",
+        brand: "HP",
+        category: "Budget / Everyday",
+        processor: "Qualcomm Snapdragon X Plus",
+        cpuScore: 81,
+        ram: "16 GB LPDDR5X",
+        ramGB: 16,
+        storage: "512 GB NVMe SSD",
+        storageGB: 512,
+        display: "14\" 2K OLED Display (60Hz)",
+        batteryHours: 26,
+        weightKg: 1.35,
+        priceUSD: 899
+      },
+      {
+        id: "acer-swift-16-ai",
+        name: "Acer Swift 16 AI",
+        brand: "Acer",
+        category: "Everyday / Big Screen",
+        processor: "Intel Core Ultra 7 256V",
+        cpuScore: 85,
+        ram: "16 GB LPDDR5X",
+        ramGB: 16,
+        storage: "1 TB NVMe SSD",
+        storageGB: 1024,
+        display: "16\" 3K OLED Touch (120Hz)",
+        batteryHours: 15,
+        weightKg: 1.53,
+        priceUSD: 1149
+      },
+      {
+        id: "samsung-galaxy-book-5-pro",
+        name: "Samsung Galaxy Book 5 Pro (14\")",
+        brand: "Samsung",
+        category: "Ultraportable",
+        processor: "Intel Core Ultra 7 258V",
+        cpuScore: 87,
+        ram: "16 GB LPDDR5X",
+        ramGB: 16,
+        storage: "512 GB NVMe SSD",
+        storageGB: 512,
+        display: "14\" 3K Dynamic AMOLED 2X Touch (120Hz)",
+        batteryHours: 18,
+        weightKg: 1.23,
+        priceUSD: 1349
+      },
+      {
+        id: "lg-gram-pro-16",
+        name: "LG gram Pro 2-in-1 (16\")",
+        brand: "LG",
+        category: "2-in-1 Convertible",
+        processor: "Intel Core Ultra 7 255H",
+        cpuScore: 88,
+        ram: "32 GB LPDDR5X",
+        ramGB: 32,
+        storage: "1 TB NVMe SSD",
+        storageGB: 1024,
+        display: "16\" WQXGA+ OLED Touch (120Hz)",
+        batteryHours: 17,
+        weightKg: 1.39,
+        priceUSD: 1799
+      },
+      {
+        id: "framework-laptop-16",
+        name: "Framework Laptop 16 (Modular)",
+        brand: "Framework",
+        category: "Modular / Upgradeable",
+        processor: "AMD Ryzen AI 9 HX 370 + RTX 5070",
+        cpuScore: 95,
+        ram: "32 GB DDR5 (Upgradeable)",
+        ramGB: 32,
+        storage: "1 TB NVMe SSD (Dual Slot)",
+        storageGB: 1024,
+        display: "16\" WQXGA Matte (165Hz)",
+        batteryHours: 11,
+        weightKg: 2.10,
+        priceUSD: 1699
+      }
+    ];
+
+    const laptop1Select = document.getElementById("laptop1");
+    const laptop2Select = document.getElementById("laptop2");
+    const compareForm = document.getElementById("compareForm");
+    const swapBtn = document.getElementById("swapBtn");
+    const errorMsg = document.getElementById("errorMsg");
+    const resultContainer = document.getElementById("resultContainer");
+    const modelCountBadge = document.getElementById("modelCountBadge");
+
+    function populateDropdowns() {
+      modelCountBadge.textContent = `${laptops.length} Models Available`;
+
+      const brands = [...new Set(laptops.map((l) => l.brand))];
+
+      [laptop1Select, laptop2Select].forEach((selectEl, selectIndex) => {
+        brands.forEach((brand) => {
+          const group = document.createElement("optgroup");
+          group.label = brand;
+
+          laptops
+            .filter((laptop) => laptop.brand === brand)
+            .forEach((laptop) => {
+              const option = document.createElement("option");
+              option.value = laptop.id;
+              option.textContent = `${laptop.name} — $${laptop.priceUSD}`;
+              group.appendChild(option);
+            });
+
+          selectEl.appendChild(group);
+        });
+
+        selectEl.selectedIndex = selectIndex === 0 ? 0 : 3;
+      });
+    }
+
+    function evaluateSpec(val1, val2, mode) {
+      if (mode === "none" || val1 === val2) {
+        return { winner: "tie" };
+      }
+      if (mode === "higher") {
+        return { winner: val1 > val2 ? "left" : "right" };
+      }
+      if (mode === "lower") {
+        return { winner: val1 < val2 ? "left" : "right" };
+      }
+      return { winner: "tie" };
+    }
+
+    function renderComparisonTable(item1, item2) {
+      resultContainer.innerHTML = "";
+
+      const specRows = [
+        {
+          label: "Brand & Category",
+          disp1: `${item1.brand} (${item1.category})`,
+          disp2: `${item2.brand} (${item2.category})`,
+          val1: item1.brand,
+          val2: item2.brand,
+          mode: "none"
+        },
+        {
+          label: "Processor",
+          disp1: `${item1.processor} (Score: ${item1.cpuScore}/100)`,
+          disp2: `${item2.processor} (Score: ${item2.cpuScore}/100)`,
+          val1: item1.cpuScore,
+          val2: item2.cpuScore,
+          mode: "higher"
+        },
+        {
+          label: "Memory (RAM)",
+          disp1: item1.ram,
+          disp2: item2.ram,
+          val1: item1.ramGB,
+          val2: item2.ramGB,
+          mode: "higher"
+        },
+        {
+          label: "Storage",
+          disp1: item1.storage,
+          disp2: item2.storage,
+          val1: item1.storageGB,
+          val2: item2.storageGB,
+          mode: "higher"
+        },
+        {
+          label: "Display",
+          disp1: item1.display,
+          disp2: item2.display,
+          val1: item1.display,
+          val2: item2.display,
+          mode: "none"
+        },
+        {
+          label: "Battery Life",
+          disp1: `Up to ${item1.batteryHours} hours`,
+          disp2: `Up to ${item2.batteryHours} hours`,
+          val1: item1.batteryHours,
+          val2: item2.batteryHours,
+          mode: "higher"
+        },
+        {
+          label: "Weight (Portability)",
+          disp1: `${item1.weightKg.toFixed(2)} kg`,
+          disp2: `${item2.weightKg.toFixed(2)} kg`,
+          val1: item1.weightKg,
+          val2: item2.weightKg,
+          mode: "lower"
+        },
+        {
+          label: "Price (USD)",
+          disp1: `$${item1.priceUSD.toLocaleString()}`,
+          disp2: `$${item2.priceUSD.toLocaleString()}`,
+          val1: item1.priceUSD,
+          val2: item2.priceUSD,
+          mode: "lower"
+        }
+      ];
+
+      let leftWins = 0;
+      let rightWins = 0;
+
+      const card = document.createElement("div");
+      card.className = "bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden";
+
+      const tableWrapper = document.createElement("div");
+      tableWrapper.className = "overflow-x-auto";
+
+      const table = document.createElement("table");
+      table.className = "w-full text-left border-collapse";
+
+      const thead = document.createElement("thead");
+      const headRow = document.createElement("tr");
+      headRow.className = "bg-slate-100 border-b border-slate-200 text-slate-800 text-sm";
+
+      const thFeature = document.createElement("th");
+      thFeature.className = "py-4 px-5 font-semibold w-1/4";
+      thFeature.textContent = "Specification";
+
+      const thLaptop1 = document.createElement("th");
+      thLaptop1.className = "py-4 px-5 font-bold text-base w-3/8 text-indigo-950";
+      thLaptop1.textContent = item1.name;
+
+      const thLaptop2 = document.createElement("th");
+      thLaptop2.className = "py-4 px-5 font-bold text-base w-3/8 text-indigo-950";
+      thLaptop2.textContent = item2.name;
+
+      headRow.appendChild(thFeature);
+      headRow.appendChild(thLaptop1);
+      headRow.appendChild(thLaptop2);
+      thead.appendChild(headRow);
+      table.appendChild(thead);
+
+      const tbody = document.createElement("tbody");
+      tbody.className = "divide-y divide-slate-200 text-sm";
+
+      specRows.forEach((row) => {
+        const result = evaluateSpec(row.val1, row.val2, row.mode);
+
+        if (result.winner === "left") leftWins++;
+        if (result.winner === "right") rightWins++;
+
+        const tr = document.createElement("tr");
+        tr.className = "hover:bg-slate-50/80 transition-colors";
+
+        const tdLabel = document.createElement("td");
+        tdLabel.className = "py-3.5 px-5 font-semibold text-slate-600 bg-slate-50/50";
+        tdLabel.textContent = row.label;
+
+        const tdVal1 = document.createElement("td");
+        tdVal1.className = result.winner === "left"
+          ? "py-3.5 px-5 font-semibold text-emerald-900 bg-emerald-50/70"
+          : "py-3.5 px-5 text-slate-700";
+        tdVal1.textContent = row.disp1;
+
+        if (result.winner === "left") {
+          const badge = document.createElement("span");
+          badge.className = "ml-2 inline-block text-xs font-bold uppercase tracking-wider bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded";
+          badge.textContent = "Better";
+          tdVal1.appendChild(badge);
+        }
+
+        const tdVal2 = document.createElement("td");
+        tdVal2.className = result.winner === "right"
+          ? "py-3.5 px-5 font-semibold text-emerald-900 bg-emerald-50/70"
+          : "py-3.5 px-5 text-slate-700";
+        tdVal2.textContent = row.disp2;
+
+        if (result.winner === "right") {
+          const badge = document.createElement("span");
+          badge.className = "ml-2 inline-block text-xs font-bold uppercase tracking-wider bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded";
+          badge.textContent = "Better";
+          tdVal2.appendChild(badge);
+        }
+
+        tr.appendChild(tdLabel);
+        tr.appendChild(tdVal1);
+        tr.appendChild(tdVal2);
+        tbody.appendChild(tr);
+      });
+
+      table.appendChild(tbody);
+      tableWrapper.appendChild(table);
+
+      const banner = document.createElement("div");
+      banner.className = "px-6 py-4 bg-indigo-50/70 border-b border-indigo-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2";
+
+      const verdictText = document.createElement("p");
+      verdictText.className = "text-sm font-medium text-slate-800";
+
+      if (leftWins > rightWins) {
+        verdictText.innerHTML = `<span class="font-bold text-indigo-700">${item1.name}</span> wins in <strong>${leftWins}</strong> out of ${leftWins + rightWins} comparable categories.`;
+      } else if (rightWins > leftWins) {
+        verdictText.innerHTML = `<span class="font-bold text-indigo-700">${item2.name}</span> wins in <strong>${rightWins}</strong> out of ${leftWins + rightWins} comparable categories.`;
+      } else {
+        verdictText.innerHTML = `It's an even tie! Both laptops lead in <strong>${leftWins}</strong> comparable categories.`;
+      }
+
+      const legend = document.createElement("span");
+      legend.className = "text-xs text-slate-500";
+      legend.textContent = "Green highlights indicate stronger specs, lighter weight, or lower price.";
+
+      banner.appendChild(verdictText);
+      banner.appendChild(legend);
+
+      card.appendChild(banner);
+      card.appendChild(tableWrapper);
+      resultContainer.appendChild(card);
+    }
+
+    function handleCompare(event) {
+      if (event) event.preventDefault();
+
+      const id1 = laptop1Select.value;
+      const id2 = laptop2Select.value;
+
+      if (id1 === id2) {
+        errorMsg.classList.remove("hidden");
+        resultContainer.innerHTML = "";
+        return;
+      }
+
+      errorMsg.classList.add("hidden");
+
+      const selected1 = laptops.find((item) => item.id === id1);
+      const selected2 = laptops.find((item) => item.id === id2);
+
+      if (selected1 && selected2) {
+        renderComparisonTable(selected1, selected2);
+      }
+    }
+
+    swapBtn.addEventListener("click", () => {
+      const temp = laptop1Select.value;
+      laptop1Select.value = laptop2Select.value;
+      laptop2S
